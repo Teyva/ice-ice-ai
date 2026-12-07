@@ -1,0 +1,3 @@
+cas,aire_mm2,n_evenements,flux_1er_J_par_m,flux_total_10s_J_par_m,t_1er_s,evenements(t:flux)
+octogone,781,1,0.22855,0.22855,2.18,2.18:0.2285
+carre_28,781,3,0.019797,0.084941,0.92,0.92:0.0198 3.44:0.06489 3.46:0.0002544

@@ -1,0 +1,4 @@
+carte_pic.png : pic |p| en échelle log de 1 Pa (noir) à 1.06e+06 Pa (jaune pâle). Max eau 3.53e+05 Pa, max air 126 Pa.
+carte_dose.png : ∫p² dt en échelle log de 0.0675 à 6.75e+06 Pa² s.
+instantanes.png : p' en symlog (seuil 10 Pa), bleu -2.92e+05 Pa, rouge +2.92e+05 Pa, instants 8, 15, 30, 67, 142, 300 µs.
+endommagement.png : champ d (0 violet = intact, 1 jaune = rompu), à gauche au démarrage de la dynamique, à droite à la fin.

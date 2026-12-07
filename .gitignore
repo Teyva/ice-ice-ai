@@ -1,10 +1,14 @@
-# Résultats de calcul (volumineux) : à garder hors du dépôt
-resultats/
-**/resultats/
+# Gros fichiers de résultats : hors du dépôt
 *.bin
-*.vti
 *.gif
+*.vti
+*.zip
+resultats/**/snap_*
+resultats/**/dmg_*
+# Journaux et fichiers locaux
 *.log
 *.start
-*.zip
 Manifest.toml
+# Grosses listes de points et traces complètes (gardées en local, voir sphere_1sur10.csv)
+simulateur_glacon_3D/resultats/cube2cm_*/fissures_points.csv
+simulateur_glacon_3D/resultats/cube2cm_*/sphere.csv

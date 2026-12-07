@@ -1,5 +1,5 @@
 # Essai 3D : cube de glace dans un océan infini, sans défaut ou avec défauts au cœur.
-#   julia -t auto cube3d.jl [sans|coeur] [--gpu] [--dx=0.25] [--sortie=dossier] [--tmax=6] [--mode=complet|simple] [--nevt=6] [--L=0.02] [--lpf=1.0] [--sponge=30] [--tdyn=100]
+#   julia -t auto cube3d.jl [sans|coeur] [--gpu] [--dx=0.25] [--sortie=dossier] [--tmax=6] [--mode=complet|simple] [--nevt=6] [--L=0.02] [--lpf=1.0] [--sponge=30] [--tdyn=100] [--ondes3d=dossier] [--pas3d=1]
 # Sur GPU : julia --project=. cube3d.jl sans --gpu   (CUDA.jl doit être installé : ] add CUDA)
 using Printf
 cas = filter(a -> !startswith(a, "--"), ARGS)
@@ -20,7 +20,8 @@ dx = opt("dx", 0.25) * 1e-3
 L = opt("L", 0.02)
 base = Params3D(; dx, L_ice=L, t_max=opt("tmax", 6.0), l_pf=opt("lpf", 1.0) * 1e-3, sponge=round(Int, opt("sponge", 30)),
     ring_R=L * sqrt(3) / 2 + 0.005, t_dyn=opt("tdyn", 100.0) * 1e-6,
-    mode=Symbol(optstr("mode", "complet")), max_events=round(Int, opt("nevt", 6)))
+    mode=Symbol(optstr("mode", "complet")), max_events=round(Int, opt("nevt", 6)),
+    ondes3d_dir=optstr("ondes3d", ""), ondes3d_stride=round(Int, opt("pas3d", 1)))
 p = base
 if cas == "coeur"
     n, ice = Glacon3D.geometry(base)

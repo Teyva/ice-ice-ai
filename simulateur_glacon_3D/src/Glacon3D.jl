@@ -93,6 +93,9 @@ Base.@kwdef struct Params3D
     cfl::Float64 = 0.6
     nsnap::Int = 40
     trace_every::Int = 4
+    # sauvegarde des ondes 3D (pour un film) : "" = non
+    ondes3d_dir::String = ""
+    ondes3d_stride::Int = 1          # garder une maille sur ondes3d_stride dans chaque direction
 end
 
 lame(E, ν) = (E * ν / ((1 + ν) * (1 - 2ν)), E / (2 * (1 + ν)))
@@ -463,6 +466,26 @@ end
 
 writebin(path, A) = open(io -> write(io, Float32.(A)), path, "w")
 
+"""Écrit un fichier VTK ImageData (.vti, binaire brut) avec les champs nommés (tableaux 3D de même taille).
+origin et spacing en mm. ParaView regroupe automatiquement nom_001.vti, nom_002.vti… en série temporelle."""
+function write_vti(path, fields::Vector{<:Pair}, origin, spacing)
+    sz = size(last(first(fields)))
+    nb = prod(sz) * 4
+    open(path, "w") do io
+        print(io, "<?xml version=\"1.0\"?>\n<VTKFile type=\"ImageData\" version=\"1.0\" byte_order=\"LittleEndian\" header_type=\"UInt64\">\n",
+            "<ImageData WholeExtent=\"0 $(sz[1]-1) 0 $(sz[2]-1) 0 $(sz[3]-1)\" Origin=\"$(origin[1]) $(origin[2]) $(origin[3])\" Spacing=\"$spacing $spacing $spacing\">\n",
+            "<Piece Extent=\"0 $(sz[1]-1) 0 $(sz[2]-1) 0 $(sz[3]-1)\">\n<PointData Scalars=\"$(first(first(fields)))\">\n")
+        for (k, (name, _)) in enumerate(fields)
+            print(io, "<DataArray type=\"Float32\" Name=\"$name\" format=\"appended\" offset=\"$((k-1)*(nb+8))\"/>\n")
+        end
+        print(io, "</PointData>\n</Piece>\n</ImageData>\n<AppendedData encoding=\"raw\">\n_")
+        for (_, A) in fields
+            write(io, UInt64(nb)); write(io, vec(Array{Float32}(A)))
+        end
+        print(io, "\n</AppendedData>\n</VTKFile>\n")
+    end
+end
+
 # -----------------------------------------------------------------------------
 #  Simulation : quasi-statique -> amorçage -> dynamique, enchaînée (mode :complet)
 # -----------------------------------------------------------------------------
@@ -527,6 +550,13 @@ function run3d(p::Params3D, be::Backend=CPUBackend(); outdir="sortie3d", verbose
     jm = n ÷ 2
     apf = F(3G / (8l)); cpf = F(3G * l / (4 * p.dx^2))
     writebin(joinpath(outdir, "materiaux.bin"), [ice[i, jm, k] ? 3 : 2 for i in 1:n, k in 1:n])
+    if !isempty(p.ondes3d_dir)
+        mkpath(p.ondes3d_dir)
+        open(io -> println(io, "image,evenement,t_evenement_s,t_dyn_s"), joinpath(p.ondes3d_dir, "instants.csv"), "w")
+        o = -(n / 2 - 0.5) * p.dx * 1e3
+        write_vti(joinpath(p.ondes3d_dir, "glace.vti"), ["glace" => Float32.(ice)], (o, o, o), p.dx * 1e3)
+        say("Ondes 3D sauvegardées dans ", p.ondes3d_dir, @sprintf(" (%.0f Mo par instant)", 4 * cld(n, p.ondes3d_stride)^3 / 1e6))
+    end
     writebin(joinpath(outdir, "endommagement_initial.bin"), tohost(B.d[:, jm-lo[2]+1, :]) |> A -> (Z = zeros(F, n, n); Z[R[1], R[3]] .= A; Z))
     say(@sprintf("Dynamique : %d pas de %.1f ns par événement, sphère de %d micros à R = %.0f mm", nt, dt * 1e9, N, p.ring_R * 1e3))
 
@@ -611,6 +641,17 @@ function run3d(p::Params3D, be::Backend=CPUBackend(); outdir="sortie3d", verbose
                 writebin(joinpath(outdir, @sprintf("snap_%03d.bin", nsn)), tohost(pslice))
                 writebin(joinpath(outdir, @sprintf("dmg_%03d.bin", nsn)), tohost(S.d[:, jm, :]))
                 push!(snap_t, it * dt); push!(snap_ev, t_th)
+                if !isempty(p.ondes3d_dir)
+                    st = p.ondes3d_stride
+                    p3 = -((S.sxx .+ S.syy .+ S.szz) .- pt0) ./ 3
+                    ph = tohost(st == 1 ? p3 : p3[1:st:end, 1:st:end, 1:st:end])
+                    p3 = nothing
+                    o = -(n / 2 - 0.5) * p.dx * 1e3
+                    write_vti(joinpath(p.ondes3d_dir, @sprintf("ondes_%03d.vti", nsn)), ["pression_Pa" => ph], (o, o, o), st * p.dx * 1e3)
+                    ob = ntuple(a -> (lo[a] - 1 - n / 2 + 0.5) * p.dx * 1e3, 3)
+                    write_vti(joinpath(p.ondes3d_dir, @sprintf("fissures_%03d.vti", nsn)), ["d" => tohost(S.d[R...])], ob, p.dx * 1e3)
+                    open(io -> println(io, nsn, ",", ne, ",", t_th, ",", it * dt), joinpath(p.ondes3d_dir, "instants.csv"), "a")
+                end
                 if verbose && nsn % 8 == 0
                     devsync(be)
                     @printf("  pas %d/%d  t = %.1f µs  énergie au micro = %.3g J  (%.0f s)\n", it, nt, it * dt * 1e6, Float64(sum(accF)) - F_before, time() - t1)

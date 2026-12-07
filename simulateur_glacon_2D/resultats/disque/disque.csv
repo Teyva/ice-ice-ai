@@ -1,0 +1,5 @@
+cas,aire_mm2,mode,n_evenements,flux_1er_J_par_m,flux_total_J_par_m,t_1er_s,t_dernier_s,evenements(t:flux)
+disque_400_complet,400,complet,1,0.20402,0.20402,2.76,2.76,2.76:0.204
+disque_781_complet,781,complet,1,0.43717,0.43717,4.18,4.18,4.18:0.4372
+disque_781,781,simple,1,0.43717,0.43717,4.18,4.18,4.18:0.4372
+disque_400,400,simple,1,0.20402,0.20402,2.76,2.76,2.76:0.204

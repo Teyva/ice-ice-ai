@@ -1,0 +1,4 @@
+carre : flux p.v = 0.025968 J/m  p2/rhoc = 0.022152 J/m  amorcage = 1.00 s  E_rupture = 0.03126 J/m
+meilleure : flux p.v = 0.25874 J/m  p2/rhoc = 0.20572 J/m  amorcage = 2.40 s  E_rupture = 0.09444 J/m
+gain flux (maillage fin) = x9.96
+gain p2/rhoc (maillage fin) = x9.29

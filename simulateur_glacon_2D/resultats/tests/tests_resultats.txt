@@ -1,0 +1,8 @@
+[OK ] 1. Thermique (Robin, solution exacte) : écart max 0.39 K (dx 0,25 mm) puis 0.20 K (dx 0,125 mm) sur 4 mm et 1 s ; surface à 1 s : -5.6 °C (exact)
+[OK ] 2. Dilatation libre uniforme : contrainte max 4.41e-09 MPa, soit 0.00 % de E·α·ΔT/(1-ν) = 7.1 MPa
+[OK ] 3. Disque à température parabolique : écart RMS sur σr et σθ (r < 0,8 b) : 2.6 % (dx 0,25 mm), 1.3 % (dx 0,125 mm) de σ(centre) exact
+[OK ] 4. Énergie d'une fissure droite : énergie / (Gc × longueur) = 1.002 (dx 0,25 mm), 1.000 (dx 0,125 mm) ; attendu 1
+[OK ] 5a. Flux identique à travers trois cercles : flux 0.01159 / 0.01158 / 0.01157 J/m pour R = 20 / 27,5 / 35 mm : écart 0.2 %
+[OK ] 5b. Vitesse du son mesurée : 1443 m/s entre les cercles de 20 et 35 mm (eau : 1480 m/s)
+[OK ] 5c. p²/ρc comparé au flux : rapport p²/ρc / flux = 0.773 / 0.801 / 0.852 pour R = 20 / 27,5 / 35 mm (1 = onde plane)
+[OK ] 6. Convergence en maillage : dx 0.50 mm : 0.01255 J/m (×1.08), fissure à 0.90 s ; dx 0.33 mm : 0.01218 J/m (×1.05), fissure à 0.86 s ; dx 0.25 mm : 0.01157 J/m (×1.00), fissure à 0.86 s ; dx 0.20 mm : 0.0126 J/m (×1.09), fissure à 0.88 s

@@ -1,0 +1,26 @@
+t = 0.54 s, dx = 0.50 mm ; σc = 1.83 MPa, seuil de la force motrice σ1 ≥ 0.91 MPa et tr(ε) > 0
+σ1 max = 3.06 MPa à 2.00 mm sous la surface (zone coin)
+profondeur_mm  σ1_moy_face  σ1_max_face  σ1_moy_arête  σ1_max_arête  σ1_moy_coin  σ1_max_coin  fraction_éligible(σ1≥seuil & tr>0)
+  0.25         0.00        0.01        0.10        0.28        0.20        0.46  0.000
+  0.75         0.03        0.33        0.41        1.33        0.69        2.04  0.013
+  1.25         0.19        1.41        1.08        2.04        1.78        2.78  0.197
+  1.75         0.61        2.12        1.61        2.45        2.49        3.06  0.482
+  2.25         1.06        2.37        1.84        2.58        2.75        3.06  0.698
+  2.75         1.28        2.39        1.88        2.58        2.75        2.94  0.891
+  3.25         1.34        2.39        1.86        2.50        2.63        2.63  0.985
+  3.75          NaN         NaN         NaN         NaN         NaN         NaN  1.000
+  4.25          NaN         NaN         NaN         NaN         NaN         NaN  1.000
+  4.75          NaN         NaN         NaN         NaN         NaN         NaN  1.000
+  5.25          NaN         NaN         NaN         NaN         NaN         NaN  1.000
+  5.75          NaN         NaN         NaN         NaN         NaN         NaN  0.982
+  6.25          NaN         NaN         NaN         NaN         NaN         NaN  0.899
+  6.75          NaN         NaN         NaN         NaN         NaN         NaN  0.747
+  7.25          NaN         NaN         NaN         NaN         NaN         NaN  0.518
+  7.75          NaN         NaN         NaN         NaN         NaN         NaN  0.230
+  8.25          NaN         NaN         NaN         NaN         NaN         NaN  0.041
+  8.75          NaN         NaN         NaN         NaN         NaN         NaN  0.000
+  9.25          NaN         NaN         NaN         NaN         NaN         NaN  0.000
+  9.75          NaN         NaN         NaN         NaN         NaN         NaN  0.000
+Cœur (> 9 mm de la surface) : σ1 moyen 0.80 MPa, tr(ε) moyen 8.66e-05
+
+[exited with code 0]
