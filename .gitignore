@@ -1,0 +1,10 @@
+# Résultats de calcul (volumineux) : à garder hors du dépôt
+resultats/
+**/resultats/
+*.bin
+*.vti
+*.gif
+*.log
+*.start
+*.zip
+Manifest.toml
