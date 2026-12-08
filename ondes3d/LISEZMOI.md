@@ -25,3 +25,6 @@ Coordonnées en mm, origine au centre du cube.
 3. Filtre Slice (plan y = 0) ou Contour sur `pression_Pa` (par ex. ±2000 Pa) ; palette divergente centrée sur 0.
 4. Ouvrir aussi `glace.vti` (Contour glace = 0,5, opacité 0,15) et le groupe `fissures_..vti` (Contour d = 0,5).
 5. Lecture avec ▶ ; File > Save Animation pour faire le film.
+
+## GIF 3D (rendu volumique, 480 px)
+`gifs/dx025_sans_ondes_3d.gif`, `gifs/dx025_coeur_ondes_3d.gif` et leurs versions `_coupe` (moitié avant de l'eau retirée), faits avec `simulateur_glacon_3D/outils/ondes3d_gif.jl` à partir des champs de la Release. Rouge = surpression, bleu = dépression, échelle symlog séparée pour l'eau et pour la glace (contraintes résiduelles en MPa) ; le champ diffus de quelques kPa est laissé transparent. Versions 720 px sur le PC de calcul (E:\Results\videos3d).
