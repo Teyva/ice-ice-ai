@@ -148,3 +148,38 @@ En mode `complet`, la thermique reprend ensuite avec le glaçon fissuré, et on 
 4. **Ce que l'article a et pas nous :** l'effet isolant de la fissure sur la chaleur ($k = g\,k_0$) et le couplage thermique fort. Pour un craquement qui dure environ 50 µs, cela ne joue presque pas. Mais en mode `complet`, où la thermique reprend sur plusieurs secondes après la fissure, ce serait une amélioration possible et facile à ajouter : remplacer $k_i$ par $g(d)\,k_i$ dans `k_thermal!`.
 
 En résumé : on pourrait reprendre la formulation de l'article, en AT2, pour un calcul thermo-mécanique quasi-statique. Mais pour un son de fissuration, il faut un seuil (AT1 ou équivalent) et l'inertie, ce que l'article n'a pas.
+
+---
+
+## Comparaison avec Berezovski & Berezovski (Struct. Control Health Monit. 2017, e1996)
+
+*« Numerical simulation of acoustic emission during crack growth in 3-point bending test »*
+
+**Réponse courte : même objectif et même partie « ondes », mais la fissure est traitée de façon très différente.** Les deux calculent le son, ou émission acoustique, d'une fissure qui avance, en résolvant l'élastodynamique. Dans l'article, la fissure est une ligne droite imposée qui avance d'une maille quand une loi cinétique le décide. Chez nous, la fissure est un champ de phase qui choisit seul son trajet.
+
+### Points communs
+- Les **mêmes équations d'ondes**, en formulation vitesse-contrainte du premier ordre : $\rho\,\partial_t v_i = \partial_j\sigma_{ij}$, $\partial_t\sigma_{ij} = \lambda\,\partial_k v_k\,\delta_{ij} + \mu(\partial_j v_i + \partial_i v_j)$. Nous écrivons la même chose en vitesse-déformation.
+- Le **critère de Griffith**, avec la même relation $G = K_I^2(1-\nu^2)/E$. C'est exactement comme ça que nous calculons $G_c$ à partir de $K_{Ic}$.
+- Le **son est l'onde rayonnée** par la pointe qui avance. Il se mesure avec des « capteurs » numériques : contrainte normale au bord dans l'article, flux $p\,v$ sur une sphère dans l'eau chez nous.
+- La fissure peut **avancer par à-coups** : dans l'article, la relaxation fait retomber $J$ sous $J_c$, puis la fissure repart.
+
+### Différences
+
+| | Berezovski & Berezovski | Notre simulateur |
+|---|---|---|
+| **Représentation de la fissure** | discrète, ligne droite imposée (mode I, banc 3 points) | diffuse, champ de phase AT1 ; le trajet n'est pas imposé (coins, branchements) |
+| **Quand ça casse** | $J \ge J_c$, avec $J$ calculé par intégrale de domaine autour de la pointe | seuil $\sigma_c$ du champ de phase, plus la force motrice hybride ; pas de pointe à repérer |
+| **Vitesse de la fissure** | **imposée par une loi cinétique** : $V_C^2/V_T^2 = 1-(1+M\,J^2/J_c)^{-1}$, avec $V_T$ limite et $M = 0{,}375$ ajusté | **émerge** de l'équilibre énergie élastique / énergie de rupture et de l'inertie ; aucune loi de vitesse |
+| **Avancée** | une maille d'un coup, quand le déplacement virtuel cumulé dépasse $\Delta x$ | continue : $d$ croît à chaque pas (2 balayages du champ de phase) |
+| **Chargement** | mécanique : vitesse de traverse imposée | thermique : choc glace −18 °C / eau 20 °C |
+| **Milieu** | une seule poutre 2D en déformations planes (aérogel de silice, $c_p$ = 80 m/s) | glace et eau en 3D, avec l'interface et une couche absorbante |
+| **Schéma** | volumes finis de LeVeque (« wave-propagation »), conservatif, Courant = 1 | différences finies de Virieux sur grille décalée, Courant = 0,6/√3 |
+| **Sortie** | forme d'onde au bord, comparée qualitativement aux mesures | énergie acoustique en joules, signaux de micros, champs 3D |
+
+### Ce que ces différences changent concrètement
+1. **Dans l'article, la vitesse de la fissure est un paramètre** ($V_T$, $M$). L'amplitude et le spectre du son en dépendent directement. Chez nous, la vitesse sort du calcul. Le défaut, c'est qu'elle dépend un peu de $\ell$ et du maillage.
+2. **Dans l'article, le trajet est connu d'avance** (droit, au milieu). Pour un glaçon, on ne sait pas où ça casse : ce sont les coins en 3D, avec plusieurs fissures. Il faut donc un modèle qui choisit le trajet, comme le champ de phase.
+3. **L'énergie dissipée est seulement estimée dans l'article**, à cause du suivi de pointe maille par maille, ce que les auteurs reconnaissent. Chez nous, elle se calcule directement : $E_{frac} = \int \frac{3G_c}{8\ell}(d+\ell^2|\nabla d|^2)$. Le bilan élastique = rupture + son + reste est fermé.
+4. **Ce qu'on pourrait leur emprunter :** calculer l'intégrale $J$ dynamique autour de nos pointes de fissure, pour vérifier que $J \approx G_c$ pendant la propagation. Ce serait un bon test de cohérence. On pourrait aussi tracer la forme d'onde d'un capteur, comme leur figure 12. Nos micros enregistrent déjà $p(t)$ : c'est `son.jl` en 2D.
+
+En résumé, l'article de Berezovski est plus proche de notre **phase dynamique** que celui de Prakash : mêmes équations d'ondes, même idée du son vu comme les ondes émises par la pointe. Mais leur fissure est « pilotée » (trajet et vitesse imposés), alors que la nôtre est « libre » (champ de phase et inertie).
