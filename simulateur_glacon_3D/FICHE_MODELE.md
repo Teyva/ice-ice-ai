@@ -183,3 +183,35 @@ En résumé : on pourrait reprendre la formulation de l'article, en AT2, pour un
 4. **Ce qu'on pourrait leur emprunter :** calculer l'intégrale $J$ dynamique autour de nos pointes de fissure, pour vérifier que $J \approx G_c$ pendant la propagation. Ce serait un bon test de cohérence. On pourrait aussi tracer la forme d'onde d'un capteur, comme leur figure 12. Nos micros enregistrent déjà $p(t)$ : c'est `son.jl` en 2D.
 
 En résumé, l'article de Berezovski est plus proche de notre **phase dynamique** que celui de Prakash : mêmes équations d'ondes, même idée du son vu comme les ondes émises par la pointe. Mais leur fissure est « pilotée » (trajet et vitesse imposés), alors que la nôtre est « libre » (champ de phase et inertie).
+---
+
+## Références : d'où vient chaque brique du modèle
+
+Le code n'a pas été écrit en suivant un article précis : c'est un assemblage de méthodes classiques. Les deux articles comparés plus haut (Prakash et al., Berezovski) n'en font pas partie. Voici les références de base de chaque brique. Les volumes et les pages sont donnés de mémoire : à vérifier avant de les citer dans un rapport.
+
+**Rupture par champ de phase (formulation variationnelle)**
+- G. A. Francfort, J.-J. Marigo, *Revisiting brittle fracture as an energy minimization problem*, J. Mech. Phys. Solids 46 (1998) 1319-1342. Le principe : la fissure minimise énergie élastique + $G_c \times$ aire.
+- B. Bourdin, G. A. Francfort, J.-J. Marigo, *Numerical experiments in revisited brittle fracture*, J. Mech. Phys. Solids 48 (2000) 797-826. La fissure diffuse avec une longueur $\ell$, et la minimisation alternée.
+- K. Pham, H. Amor, J.-J. Marigo, C. Maurini, *Gradient damage models and their use to approximate brittle fracture*, Int. J. Damage Mech. 20 (2011) 618-652. **Le modèle AT1**, son seuil élastique et $\sigma_c = \sqrt{3EG_c/8\ell}$.
+- H. Amor, J.-J. Marigo, C. Maurini, *Regularized formulation of the variational brittle fracture with unilateral contact: numerical experiments*, J. Mech. Phys. Solids 57 (2009) 1209-1229. **La séparation volumique/déviatorique** (pas de rupture en compression).
+- C. Miehe, M. Hofacker, F. Welschinger, *A phase field model for rate-independent crack propagation: robust algorithmic implementation based on operator splits*, Comput. Methods Appl. Mech. Eng. 199 (2010) 2765-2778. **Le champ d'histoire** $\mathcal H = \max \psi^+$.
+- M. Ambati, T. Gerasimov, L. De Lorenzis, *A review on phase-field models of brittle fracture and a new fast hybrid formulation*, Comput. Mech. 55 (2015) 383-405. **La formulation « hybride »** : contrainte non séparée, force motrice limitée à la traction. Notre verrou $\sigma_1 \ge 0{,}5\,\sigma_c$ est un ajout maison.
+
+**Choc thermique (le plus proche de notre problème)**
+- B. Bourdin, J.-J. Marigo, C. Maurini, P. Sicsic, *Morphogenesis and propagation of complex cracks induced by thermal shocks*, Phys. Rev. Lett. 112 (2014) 014301. Le champ de phase sur un choc thermique, avec des fissures en réseau qui émergent seules.
+- P. Sicsic, J.-J. Marigo, C. Maurini, *Initiation of a periodic array of cracks in the thermal shock problem: a gradient damage modeling*, J. Mech. Phys. Solids 63 (2014) 256-284.
+
+**Rupture dynamique par champ de phase**
+- B. Bourdin, C. J. Larsen, C. L. Richardson, *A time-discrete model for dynamic fracture based on crack regularization*, Int. J. Fract. 168 (2011) 133-143.
+- M. J. Borden, C. V. Verhoosel, M. A. Scott, T. J. R. Hughes, C. M. Landis, *A phase-field description of dynamic brittle fracture*, Comput. Methods Appl. Mech. Eng. 217-220 (2012) 77-95. Champ de phase et inertie : la vitesse et les branchements de la fissure émergent.
+
+**Ondes : schéma numérique**
+- J. Virieux, *P-SV wave propagation in heterogeneous media: velocity-stress finite-difference method*, Geophysics 51 (1986) 889-901. **La grille décalée.**
+- C. Cerjan, D. Kosloff, R. Kosloff, M. Reshef, *A nonreflecting boundary condition for discrete acoustic and elastic wave equations*, Geophysics 50 (1985) 705-708. **La couche absorbante.**
+- P. Moczo, J. Kristek, V. Vavryčuk, R. J. Archuleta, L. Halada, *3D heterogeneous staggered-grid finite-difference modeling of seismic motion with volume harmonic and arithmetic averaging of elastic moduli and densities*, Bull. Seismol. Soc. Am. 92 (2002) 3042-3066. **Les moyennes harmoniques** aux interfaces, ici glace/eau.
+- Á. González, *Measurement of areas on a sphere using Fibonacci and latitude-longitude lattices*, Math. Geosci. 42 (2010) 49-64. La sphère de micros.
+
+**Propriétés de la glace**
+- V. F. Petrenko, R. W. Whitworth, *Physics of Ice*, Oxford University Press (1999). $E$, $\nu$, $\alpha$, $k$, $c$.
+- E. M. Schulson, P. Duval, *Creep and Fracture of Ice*, Cambridge University Press (2009). Ténacité $K_{Ic} \approx 0{,}1$ MPa·√m et résistance en traction.
+- J. H. Currier, E. M. Schulson, *The tensile strength of ice as a function of grain size*, Acta Metall. 30 (1982) 1511-1514. Résistance de 0,8 à 1,25 MPa, utilisée pour la recalibration 2D.
