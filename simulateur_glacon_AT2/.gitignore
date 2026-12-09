@@ -1,0 +1,5 @@
+*.vtu
+resultats/**/s_quasistatique/
+resultats/**/s_dyn_*.csv
+resultats/**/p_dyn_*.csv
+resultats/**/s_quasistatique_fin.csv

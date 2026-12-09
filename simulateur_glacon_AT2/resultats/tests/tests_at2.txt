@@ -1,0 +1,4 @@
+[OK ] 2. Énergie d'une fissure droite AT2 : énergie / (Gc × longueur) = 1.093 (h 0,25 mm), 1.047 (h 0,125 mm) ; attendu 1
+[OK ] 3. Thermique (Robin, solution exacte) : écart max 0.02 K sur les 4 premiers mm à 1 s (sans plafond 0 °C : la surface reste sous 0 °C ici)
+[OK ] 1a. Conservation de l'énergie (ondes, sans rupture) : E0 = 0.0008226 J/m ; à 60 µs : W_el 1.42e-05 + K 7.73e-06 + eau 2.18e-06 + sorti 0.0008036 = 0.0008277 J/m (100.62 % de E0)
+[OK ] 1b. Énergie sortie par le bord absorbant : 97.7 % de E0 sorti en 60 µs
