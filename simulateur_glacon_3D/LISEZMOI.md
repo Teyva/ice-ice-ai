@@ -24,3 +24,5 @@ Mémoire : environ 2,5 Go par cas à dx = 0,25 mm (1 Go à 0,35 mm).
 
 ## Test CPU (dx = 0,5 mm, ici)
 `resultats/test_cpu_dx05/` : sans défaut, amorçage à 0,56 s, 1,2e-5 J rayonnés ; défauts au cœur, amorçage à 0,54 s, 2,2e-5 J.
+
+Fiche du modèle (équations, paramètres, comparaison avec Prakash et al. 2021) : FICHE_MODELE.md

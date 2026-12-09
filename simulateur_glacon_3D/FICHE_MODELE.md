@@ -1,0 +1,150 @@
+# Fiche : le modèle du simulateur de glaçon (3D, même physique que le 2D)
+
+Glaçon à −18 °C plongé d'un coup dans de l'eau à 20 °C. La surface se réchauffe et se dilate, alors que le cœur reste froid : la peau est comprimée, l'intérieur et les coins sont mis en traction. Quand la traction est assez forte, une fissure part, court en quelques dizaines de µs et rayonne une onde de pression dans l'eau : c'est le craquement qu'on entend.
+
+Le calcul enchaîne 5 étapes. Code : `src/Glacon3D.jl` (3D, GPU ou CPU) et `simulateur_glacon_2D/src/Glacon2D.jl` (2D).
+
+```
+thermique  ──►  équilibre élastique + champ de phase  ──►  amorçage ?  ──►  dynamique (ondes + fissure)  ──►  son
+(lent, s)        (quasi-statique, pas de 0,02 s)           (saut de V)       (rapide, 100 µs, pas de ~22 ns)
+     ▲                                                                                │
+     └──────────────────── mode complet : on repart avec le glaçon fissuré ◄──────────┘
+```
+
+---
+
+## 1. Thermique (dans la glace)
+
+$$\rho_i c_i\,\frac{\partial T}{\partial t} = k_i\,\Delta T$$
+
+Sur la surface du glaçon, échange convectif avec l'eau (condition de Robin), l'eau restant à $T_w$ :
+
+$$-k_i\,\frac{\partial T}{\partial n} = h\,(T - T_w)$$
+
+Fusion représentée de façon simple : $T \le 0\ °\mathrm{C}$ partout (la forme ne fond pas). Schéma explicite en différences finies.
+
+La conduction n'est pas modifiée par les fissures, et la mécanique ne rétroagit pas sur la température (couplage à sens unique).
+
+## 2. Thermo-élasticité avec endommagement
+
+Déformation propre thermique :
+
+$$\boldsymbol\varepsilon^{th} = \alpha\,(T - T_0)\,\mathbf I, \qquad \boldsymbol\varepsilon^{e} = \boldsymbol\varepsilon - \boldsymbol\varepsilon^{th}$$
+
+Loi de comportement avec séparation volumique/déviatorique d'Amor : la fissure ne s'ouvre pas en compression, mais elle perd sa raideur en cisaillement.
+
+$$\boldsymbol\sigma = \begin{cases} g(d)\,K\,\mathrm{tr}\,\boldsymbol\varepsilon^{e}\,\mathbf I + 2\,g(d)\,\mu\,\mathrm{dev}\,\boldsymbol\varepsilon^{e} & \text{si } \mathrm{tr}\,\boldsymbol\varepsilon^{e} \ge 0\\[4pt] K\,\mathrm{tr}\,\boldsymbol\varepsilon^{e}\,\mathbf I + 2\,g(d)\,\mu\,\mathrm{dev}\,\boldsymbol\varepsilon^{e} & \text{si } \mathrm{tr}\,\boldsymbol\varepsilon^{e} < 0\end{cases}$$
+
+$$g(d) = (1-d)^2 + k_{res}, \qquad k_{res} = 10^{-6}$$
+
+$d$ est l'endommagement : 0 pour la glace saine, 1 pour la glace rompue. Une maille est comptée comme fissure quand $d > 0{,}5$.
+
+## 3. Rupture : champ de phase AT1 avec force motrice « hybride »
+
+Énergie de fissuration (modèle AT1) :
+
+$$E_{frac} = \int_\Omega \frac{3\,G_c}{8\,\ell}\left(d + \ell^2\,|\nabla d|^2\right)\mathrm dV$$
+
+Équation du champ de phase, avec la contrainte $d_{n} \le d \le 1$ (irréversibilité) :
+
+$$2\,(1-d)\,\mathcal H \;-\; \frac{3\,G_c}{8\,\ell} \;+\; \frac{3\,G_c\,\ell}{4}\,\Delta d \;=\; 0, \qquad \frac{\partial d}{\partial n} = 0 \text{ sur la surface}$$
+
+Elle est résolue par Gauss-Seidel projeté (damier rouge/noir). Sur la grille :
+
+$$d \leftarrow \mathrm{clamp}\!\left(\frac{2\mathcal H - a + c\,\Sigma_{voisins}\,d}{2\mathcal H + n_v\,c},\; d_{n},\; 1\right), \qquad a = \frac{3G_c}{8\ell},\quad c = \frac{3G_c\,\ell}{4\,\Delta x^2}$$
+
+Le modèle AT1 a un **seuil élastique** : rien ne s'endommage tant que $\mathcal H < 3G_c/(16\ell)$. Cela donne une vraie résistance en traction :
+
+$$\sigma_c = \sqrt{\frac{3\,E\,G_c}{8\,\ell}} \approx 1{,}8\ \mathrm{MPa}, \qquad G_c = \frac{K_{Ic}^2\,(1-\nu^2)}{E} \approx 0{,}96\ \mathrm{J/m^2}$$
+
+**Force motrice hybride** (champ d'histoire, il ne fait que croître) :
+
+$$\mathcal H(t) = \max_{\tau \le t} \psi^+(\tau), \qquad \psi^+ = \begin{cases}\tfrac12 K\,(\mathrm{tr}\,\boldsymbol\varepsilon^{e})^2 + \mu\,\mathrm{dev}\,\boldsymbol\varepsilon^{e} : \mathrm{dev}\,\boldsymbol\varepsilon^{e} & \text{si } \mathrm{tr}\,\boldsymbol\varepsilon^{e} > 0 \text{ et } \sigma_1 \ge 0{,}5\,\sigma_c\\ 0 & \text{sinon}\end{cases}$$
+
+$\sigma_1$ est la plus grande contrainte principale 3D, celle de la glace saine. Ce « verrou » à $0{,}5\,\sigma_c$ garde des fissures nettes et empêche la peau chaude, comprimée, de s'endommager.
+
+## 4. Phase quasi-statique, puis détection de l'amorçage
+
+Tous les $\Delta t_{th} = 0{,}02$ s de thermique :
+
+1. On calcule l'équilibre $\nabla\cdot\boldsymbol\sigma = 0$ sur une boîte autour du glaçon, avec une surface libre : la pression de l'eau est négligée à ce stade. La méthode est une relaxation dynamique amortie, jusqu'à ce que la déformation change de moins de $10^{-6}$ en relatif.
+2. On alterne la mise à jour de $\mathcal H$, 300 balayages du champ de phase et un nouvel équilibre, jusqu'à 8 fois.
+3. **Amorçage instable** quand le volume rompu $V$ (cellules où $d > 0{,}5$) fait un saut : $\Delta V > 2\ \mathrm{mm^3}$ et $\Delta V > 3 \times$ le $\Delta V$ du pas précédent. Une croissance lente et régulière reste quasi-statique.
+
+## 5. Phase dynamique : ondes et propagation de la fissure
+
+On part de l'état précontraint du pas d'avant l'amorçage. L'élastodynamique est résolue sur tout le domaine, glace et eau, en formulation vitesse-déformation sur grille décalée (schéma de Virieux) :
+
+$$\rho\,\frac{\partial \mathbf v}{\partial t} = \nabla\cdot\boldsymbol\sigma, \qquad \frac{\partial \boldsymbol\varepsilon}{\partial t} = \tfrac12\left(\nabla\mathbf v + \nabla\mathbf v^{T}\right), \qquad \boldsymbol\sigma = \boldsymbol\sigma(\boldsymbol\varepsilon, T, d)$$
+
+- **Eau :** fluide acoustique, avec $\mu = 0$ et $K = \rho_w c_w^2$. La pression acoustique vaut $p' = -\tfrac13\left(\mathrm{tr}\,\boldsymbol\sigma - \mathrm{tr}\,\boldsymbol\sigma_0\right)$.
+- **Interface glace-eau :** traitée dans le même schéma. Les moyennes harmoniques de $\mu$ y donnent un glissement libre avec continuité de la vitesse normale.
+- **Bords du domaine :** couche absorbante de Cerjan (30 mailles), pour simuler une eau infinie.
+- **Pas de temps :** $\Delta t = 0{,}6\,\Delta x/(c_p\sqrt3)$, soit environ 22 ns à $\Delta x = 0{,}25$ mm. On simule 100 µs, sans amortissement.
+- **Fissure :** à chaque pas de temps, on met à jour $\mathcal H$ et on fait 2 balayages du champ de phase. La direction, la vitesse, l'arrêt et les branchements de la fissure ne sont pas imposés : ils sortent du calcul.
+
+## 6. Son rayonné
+
+L'énergie acoustique est calculée par le flux exact à travers une sphère de micros (points de Fibonacci), de rayon $R = L\sqrt3/2 + 5$ mm :
+
+$$E_{son} = \int_0^{t_{dyn}} \oint_{S_R} p'\,(\mathbf v\cdot\mathbf n)\,\mathrm dA\,\mathrm dt \qquad \left(\text{contrôle : } \oint\!\!\int \frac{p'^2}{\rho_w c_w}\right)$$
+
+Bilan d'énergie de l'événement : l'énergie élastique libérée se répartit en énergie de rupture ($E_{frac}$, d'où l'aire $=E_{frac}/G_c$), en son rayonné, et en énergie qui reste dans la glace et dans l'eau.
+
+En mode `complet`, la thermique reprend ensuite avec le glaçon fissuré, et on enchaîne les événements jusqu'à `t_max`.
+
+## Paramètres (cube de 2 cm, valeurs par défaut)
+
+| Symbole | Valeur | Rôle |
+|---|---|---|
+| $\rho_i, E, \nu$ | 917 kg/m³, 9,3 GPa, 0,33 | glace |
+| $\alpha$ | 5,1·10⁻⁵ K⁻¹ | dilatation thermique |
+| $k_i, c_i$ | 2,2 W/m/K, 2050 J/kg/K | conduction, chaleur massique |
+| $K_{Ic}$ | 0,1 MPa·√m | ténacité, d'où $G_c$ = 0,96 J/m² |
+| $\ell$ | 1 mm | longueur interne, d'où $\sigma_c$ ≈ 1,8 MPa |
+| `gate_frac` | 0,5 | verrou de la force motrice ($\sigma_1 \ge 0{,}5\,\sigma_c$) |
+| $\rho_w, c_w$ | 1000 kg/m³, 1480 m/s | eau |
+| $T_0, T_w, h$ | −18 °C, 20 °C, 800 W/m²/K | choc thermique |
+| $\Delta x$ | 0,25 mm (grille 262³) | maillage |
+
+**Défauts au cœur** (`Defauts3D.jl`) : 30 petites fissures en disque, de rayon 0,5 à 2 mm et d'orientation aléatoire, plus 4 bulles. Elles sont placées surtout au centre et initialisées avec $d = 1$.
+
+**Différences en 2D** : la fissure traverse toute l'épaisseur. Il y a une option d'amortissement de Kelvin-Voigt (Q à 50 kHz) et une scène « verre d'eau » avec le verre et l'air.
+
+---
+
+## Comparaison avec Prakash, Behera & Rahaman (arXiv:2110.12284, 2021)
+
+*« A phase-field model for thermo-mechanical fracture with an open-source implementation of it using Gridap in Julia »*
+
+**Réponse courte : même famille de modèle, mais la propagation des fissures n'est pas la même.** Les deux sont des modèles de rupture fragile par champ de phase en thermo-élasticité, mais quatre points importants diffèrent.
+
+### Points communs
+- Fissure diffuse décrite par un champ scalaire, avec une longueur interne $\ell$. Critère de Griffith ($G_c$).
+- Déformation thermique $\alpha(T-T_0)\mathbf I$, élasticité linéaire isotrope en petites déformations.
+- Séparation volumique/déviatorique : pas de dégradation de la raideur en compression volumique.
+- Irréversibilité par un champ d'histoire $\mathcal H = \max_\tau \psi^+$.
+- Résolution alternée (« staggered ») : mécanique, puis champ de phase.
+- Écrit en Julia.
+
+### Différences
+
+| | Article (Prakash et al.) | Notre simulateur |
+|---|---|---|
+| **Énergie de fissure** | **AT2** : $G_c\left(\frac{(1-s)^2}{2\ell} + \frac{\ell}{2}|\nabla s|^2\right)$, avec $s=1$ intact | **AT1** : $\frac{3G_c}{8\ell}\left(d + \ell^2|\nabla d|^2\right)$, avec $d=0$ intact |
+| **Seuil** | aucun : l'endommagement commence dès qu'il y a de l'énergie de traction | seuil élastique : rien avant $\sigma_c = \sqrt{3EG_c/8\ell}$ ≈ 1,8 MPa |
+| **Force motrice** | $\psi^+$ complet si $p \ge 0$ ; si $p<0$, seulement la part déviatorique (le cisaillement fait toujours avancer la fissure) | « hybride » : $\psi^+$ seulement si $\mathrm{tr}\,\varepsilon^e > 0$ **et** $\sigma_1 \ge 0{,}5\,\sigma_c$, et zéro en compression |
+| **Irréversibilité** | seulement par $\mathcal H$ | $\mathcal H$ **et** la contrainte $d_n \le d \le 1$ (Gauss-Seidel projeté) |
+| **Mécanique** | **quasi-statique** ($\nabla\cdot\sigma=0$, temps fictif piloté par le chargement) | quasi-statique avant l'amorçage, puis **élastodynamique** ($\rho\,\dot{\mathbf v} = \nabla\cdot\sigma$) pendant la propagation : la vitesse de la fissure et les ondes émises sortent du calcul |
+| **Couplage thermique** | **fort** : $T$ et $\mathbf u$ résolus ensemble ; conduction dégradée par la fissure, $k = g(s)\,k_0$ ; terme de dissipation possible dans l'équation de la chaleur | **à sens unique** : $T \to$ mécanique ; $k$ ne dépend pas de $d$ ; échange de Robin avec l'eau et plafond à 0 °C |
+| **Fluide** | aucun | eau acoustique couplée : c'est elle qui transporte le son |
+| **Numérique** | éléments finis (triangles CST, 2D en déformations planes), Gridap, solveurs linéaires directs | différences finies 3D sur grille régulière, schéma de Virieux, relaxation dynamique pour la statique, GPU (CUDA) |
+| **Raideur résiduelle** | $\eta = 10^{-8}$ | $k_{res} = 10^{-6}$ |
+
+### Ce que ces différences changent concrètement
+1. **Instant d'amorçage.** Avec AT2, sans seuil, la glace s'endommagerait de façon diffuse dès les premières contraintes thermiques, et il n'y aurait pas d'« instant de craquement » net. Le seuil AT1, plus le verrou à $0{,}5\,\sigma_c$, donnent un amorçage brutal à un instant précis (0,46 s et 0,56 s pour le cube de 2 cm). C'est ce qu'il faut pour un son.
+2. **Son.** L'article est quasi-statique : il prédit le trajet et la longueur de la fissure, mais pas sa vitesse ni l'énergie rayonnée. Notre phase dynamique est indispensable pour obtenir des ondes et une énergie acoustique.
+3. **Trajet de la fissure.** Avec la force motrice de l'article, la peau chaude, comprimée mais cisaillée, pourrait s'endommager. Notre verrou l'interdit. Les trajets peuvent donc différer près de la surface.
+4. **Ce que l'article a et pas nous :** l'effet isolant de la fissure sur la chaleur ($k = g\,k_0$) et le couplage thermique fort. Pour un craquement qui dure environ 50 µs, cela ne joue presque pas. Mais en mode `complet`, où la thermique reprend sur plusieurs secondes après la fissure, ce serait une amélioration possible et facile à ajouter : remplacer $k_i$ par $g(d)\,k_i$ dans `k_thermal!`.
+
+En résumé : on pourrait reprendre la formulation de l'article, en AT2, pour un calcul thermo-mécanique quasi-statique. Mais pour un son de fissuration, il faut un seuil (AT1 ou équivalent) et l'inertie, ce que l'article n'a pas.
